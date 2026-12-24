@@ -32,22 +32,14 @@ async function OverWSHandler(request) {
             return;
           }
 
-          const { hasError, Version, portRemote, addressRemote, rawDataIndex } =
-            processHeader(chunk);
+          const { hasError, Version, portRemote, addressRemote, rawDataIndex } = processHeader(chunk);
           if (hasError) {
             return;
           }
 
           const ResponseHeader = new Uint8Array([Version[0], 0]);
           const rawClientData = chunk.slice(rawDataIndex);
-          tcpWriter = await handleTCPOutBound(
-            proxyIP,
-            addressRemote,
-            portRemote,
-            rawClientData,
-            webSocket,
-            ResponseHeader,
-          );
+          tcpWriter = await handleTCPOutBound(proxyIP, addressRemote, portRemote, rawClientData, webSocket, ResponseHeader);
         },
       }),
     )
@@ -71,14 +63,7 @@ function makeReadableWebSocketStream(webSocket) {
   });
 }
 
-async function handleTCPOutBound(
-  proxyIP,
-  addressRemote,
-  portRemote,
-  rawClientData,
-  webSocket,
-  ResponseHeader,
-) {
+async function handleTCPOutBound(proxyIP, addressRemote, portRemote, rawClientData, webSocket, ResponseHeader) {
   let tcpSocket;
   try {
     tcpSocket = connect({
@@ -115,9 +100,7 @@ function processHeader(Buffer) {
   const portRemote = new DataView(portBuffer).getUint16(0);
 
   let addressIndex = portIndex + 2;
-  const addressBuffer = new Uint8Array(
-    Buffer.slice(addressIndex, addressIndex + 1),
-  );
+  const addressBuffer = new Uint8Array(Buffer.slice(addressIndex, addressIndex + 1));
 
   const addressType = addressBuffer[0];
   let addressLength = 0;
@@ -126,24 +109,16 @@ function processHeader(Buffer) {
   switch (addressType) {
     case 1:
       addressLength = 4;
-      addressValue = new Uint8Array(
-        Buffer.slice(addressValueIndex, addressValueIndex + addressLength),
-      ).join(".");
+      addressValue = new Uint8Array(Buffer.slice(addressValueIndex, addressValueIndex + addressLength)).join(".");
       break;
     case 2:
-      addressLength = new Uint8Array(
-        Buffer.slice(addressValueIndex, addressValueIndex + 1),
-      )[0];
+      addressLength = new Uint8Array(Buffer.slice(addressValueIndex, addressValueIndex + 1))[0];
       addressValueIndex += 1;
-      addressValue = new TextDecoder().decode(
-        Buffer.slice(addressValueIndex, addressValueIndex + addressLength),
-      );
+      addressValue = new TextDecoder().decode(Buffer.slice(addressValueIndex, addressValueIndex + addressLength));
       break;
     case 3:
       addressLength = 16;
-      const dataView = new DataView(
-        Buffer.slice(addressValueIndex, addressValueIndex + addressLength),
-      );
+      const dataView = new DataView(Buffer.slice(addressValueIndex, addressValueIndex + addressLength));
       const ipv6 = [];
       for (let i = 0; i < 8; i++) {
         ipv6.push(
